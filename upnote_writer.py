@@ -12,25 +12,38 @@ from urllib.parse import quote
 CREATE_NOTE = "upnote://x-callback-url/note/new"
 
 
-def notebook_path(parent: str, today: date) -> str:
+def notebook_path(parent: str, published: date) -> str:
     """UpNote's `notebook` param matches top-level names only (an unknown name
     creates a new top-level notebook); a "Parent/Child" path reaches a sub-notebook."""
-    return f"{parent}/{today.year}"
+    return f"{parent}/{published.year}"
 
 
 def build_note_text(
-    source: str, today: date, image: bytes | None, body: str, mime: str = "image/webp"
+    source: str,
+    published: date,
+    image: bytes | None,
+    body: str,
+    mime: str = "image/webp",
+    clipped: date | None = None,
 ) -> str:
     """Markdown body: source line, screenshot (as data URI), then the article text.
 
     UpNote imports a data: URI image as its own attachment; file:// paths are dropped.
     """
-    parts = [f"출처: [{source}]({source}) · 스크랩: {today.isoformat()}"]
+    line = f"출처: [{source}]({source}) · 발행: {published.isoformat()}"
+    if clipped:
+        line += f" · 스크랩: {clipped.isoformat()}"
+    parts = [line]
     if image:
         parts.append(f"![](data:{mime};base64,{base64.b64encode(image).decode()})")
     parts.append("## 본문")
     parts.append(body)
     return "\n\n".join(parts) + "\n"
+
+
+def note_title(published: date, title: str) -> str:
+    """Date prefix so UpNote's title sort is chronological."""
+    return f"{published.isoformat()} {title}"
 
 
 def build_create_url(title: str, text: str, notebook: str) -> str:

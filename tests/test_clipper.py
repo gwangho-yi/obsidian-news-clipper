@@ -42,12 +42,12 @@ def test_note_has_screenshot_then_text(tmp_path: Path):
     r = run(URL, tmp_path, fake_capture(html))
     assert r.ok and r.screenshot
     note = Path(r.path)
-    assert note == tmp_path / "2026" / "테스트 기사.md"
-    assert (tmp_path / "2026" / "attachments" / "테스트 기사.webp").read_bytes() == PNG
+    assert note == tmp_path / "2026" / "2026-12-05 테스트 기사.md"
+    assert (tmp_path / "2026" / "attachments" / "2026-12-05 테스트 기사.webp").read_bytes() == PNG
     text = note.read_text()
-    assert text.index("![[테스트 기사.webp]]") < text.index("본문 내용")
+    assert text.index("![[2026-12-05 테스트 기사.webp]]") < text.index("본문 내용")
     assert "메뉴" not in text and "푸터" not in text and "x.jpg" not in text
-    for line in (f"source: {URL}", "clipped: 2026-12-05", "tags: [news]"):
+    for line in (f"source: {URL}", "published: 2026-12-05", "tags: [news]"):
         assert line in text
 
 
@@ -83,3 +83,45 @@ def test_capture_exception_returns_not_ok(tmp_path: Path):
         raise RuntimeError("HTTP 404")
     r = run(URL, tmp_path, boom)
     assert not r.ok and "404" in r.error
+
+
+from datetime import date as _date  # noqa: E402
+
+from clipper import extract_published  # noqa: E402
+
+
+def test_published_from_meta():
+    html = page("<p>x</p>").replace("<head>", "<head><meta property='article:published_time' content='2026-12-02T08:03:05+09:00'>")
+    assert extract_published(html) == _date(2026, 12, 2)
+
+
+def test_published_from_json_ld():
+    ld = '<script type="application/ld+json">{"@type":"NewsArticle","datePublished":"2026-12-04T10:00:00Z"}</script>'
+    assert extract_published(page(ld)) == _date(2026, 12, 4)
+
+
+def test_published_from_naver_data_date_time():
+    html = page('<span class="media_end_head_info_datestamp_time _ARTICLE_DATE_TIME" data-date-time="2026-11-30 17:37:13">x</span>')
+    assert extract_published(html) == _date(2026, 11, 30)
+
+
+def test_published_from_time_tag_and_none():
+    assert extract_published(page('<time datetime="2026-10-01T09:00">x</time>')) == _date(2026, 10, 1)
+    assert extract_published(page("<p>날짜 없음</p>")) is None
+
+
+def test_note_uses_published_date(tmp_path: Path):
+    html = page("<article><p>본문</p></article>").replace(
+        "<head>", "<head><meta property='article:published_time' content='2026-11-30T17:37:13+09:00'>")
+    r = run(URL, tmp_path, fake_capture(html))
+    note = Path(r.path)
+    assert note.name == "2026-11-30 테스트 기사.md"
+    assert (tmp_path / "2026" / "attachments" / "2026-11-30 테스트 기사.webp").exists()
+    text = note.read_text()
+    assert "published: 2026-11-30\nclipped: 2026-12-05\n" in text
+
+
+def test_note_without_published_falls_back_to_today(tmp_path: Path):
+    r = run(URL, tmp_path, fake_capture(page("<article><p>본문</p></article>")))
+    assert Path(r.path).name == "2026-12-05 테스트 기사.md"
+    assert "published: 2026-12-05" in Path(r.path).read_text()

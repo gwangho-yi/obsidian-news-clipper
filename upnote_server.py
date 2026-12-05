@@ -9,8 +9,8 @@ from datetime import date
 from mcp.server.mcpserver import MCPServer
 
 from capture import USER_AGENT, ArticleCapturer
-from clipper import extract_text
-from upnote_writer import build_create_url, build_note_text, notebook_path, open_url
+from clipper import extract_published, extract_text
+from upnote_writer import build_create_url, build_note_text, note_title, notebook_path, open_url
 
 DEFAULT_PARENT_NOTEBOOK = "뉴스"
 # Give UpNote time to ingest one (multi-MB) note before the next URL arrives.
@@ -32,12 +32,14 @@ async def clip_to_upnote(urls: list[str]) -> str:
     lines, sent = [], 0
     async with ArticleCapturer(USER_AGENT) as capture:
         for i, url in enumerate(u.strip() for u in urls):
-            today = date.today()
-            notebook = notebook_path(parent, today)
+            notebook = "?"
             try:
                 cap = await capture(url)
                 title, body = extract_text(cap.html, cap.final_url)
-                text = build_note_text(cap.final_url, today, cap.image, body, cap.image_mime)
+                published = extract_published(cap.html) or date.today()
+                notebook = notebook_path(parent, published)
+                title = note_title(published, title)
+                text = build_note_text(cap.final_url, published, cap.image, body, cap.image_mime, date.today())
                 if i:
                     await asyncio.sleep(PAUSE_BETWEEN_NOTES)
                 await open_url(build_create_url(title, text, notebook))

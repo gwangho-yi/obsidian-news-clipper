@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from datetime import date
@@ -54,6 +55,65 @@ def _title(soup: BeautifulSoup) -> str:
     return h1.get_text(strip=True) if h1 else ""
 
 
+DATE_RE = re.compile(r"(\d{4})[-./](\d{1,2})[-./](\d{1,2})")
+PUBLISHED_META = (
+    {"property": "article:published_time"},
+    {"name": "article:published_time"},
+    {"property": "og:article:published_time"},
+    {"itemprop": "datePublished"},
+    {"name": "pubdate"},
+    {"name": "date"},
+)
+
+
+def _parse_date(value: str | None) -> date | None:
+    m = DATE_RE.search(value or "")
+    if not m:
+        return None
+    try:
+        return date(int(m[1]), int(m[2]), int(m[3]))
+    except ValueError:
+        return None
+
+
+def _json_ld_dates(soup: BeautifulSoup):
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or "")
+        except (json.JSONDecodeError, TypeError):
+            continue
+        stack = [data]
+        while stack:
+            item = stack.pop()
+            if isinstance(item, list):
+                stack.extend(item)
+            elif isinstance(item, dict):
+                if "datePublished" in item:
+                    yield item["datePublished"]
+                stack.extend(v for v in item.values() if isinstance(v, (dict, list)))
+
+
+def extract_published(html: str) -> date | None:
+    """Article publish date from common page metadata, or None."""
+    soup = BeautifulSoup(html, "html.parser")
+    candidates = []
+    for attrs in PUBLISHED_META:
+        tag = soup.find("meta", attrs=attrs)
+        if tag:
+            candidates.append(tag.get("content"))
+    candidates.extend(_json_ld_dates(soup))
+    naver = soup.select_one("._ARTICLE_DATE_TIME[data-date-time], [data-date-time]")  # Naver News
+    if naver:
+        candidates.append(naver.get("data-date-time"))
+    t = soup.find("time", attrs={"datetime": True})
+    if t:
+        candidates.append(t["datetime"])
+    for value in candidates:
+        if isinstance(value, str) and (d := _parse_date(value)):
+            return d
+    return None
+
+
 def extract_text(html: str, base: str) -> tuple[str, str]:
     """Return (title, markdown body text) of the main article. Images are dropped."""
     soup = BeautifulSoup(html, "html.parser")
@@ -79,9 +139,11 @@ async def clip_url(url: str, root: Path, capture: CaptureFn, today: date) -> Cli
         return ClipResult(url, False, error=f"{type(e).__name__}: {e}")
 
     title, body = extract_text(cap.html, cap.final_url)
-    year_dir = root / str(today.year)
+    published = extract_published(cap.html) or today
+    year_dir = root / str(published.year)
     year_dir.mkdir(parents=True, exist_ok=True)
-    note_path = unique_path(year_dir, sanitize_filename(title), ".md")
+    # Date prefix so the file explorer's name sort is chronological.
+    note_path = unique_path(year_dir, f"{published.isoformat()} {sanitize_filename(title)}", ".md")
 
     embed = ""
     if cap.image:
@@ -96,6 +158,7 @@ async def clip_url(url: str, root: Path, capture: CaptureFn, today: date) -> Cli
         "---\n"
         f"source: {cap.final_url}\n"
         f'title: "{safe_title}"\n'
+        f"published: {published.isoformat()}\n"
         f"clipped: {today.isoformat()}\n"
         "tags: [news]\n"
         "---\n\n"
