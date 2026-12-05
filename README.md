@@ -4,7 +4,8 @@
 
 - `<article>`이 여러 개면 텍스트가 가장 긴 것, 없으면 `<body>`
 - 고정/스티키 헤더는 캡처 중 숨김, lazy-load 이미지는 스크롤로 로딩
-- 노트 구조: frontmatter → `![[스크린샷.png]]` → `## 본문`
+- 노트 구조: frontmatter → `![[스크린샷.webp]]` → `## 본문`
+- 스크린샷은 2배 해상도 WebP(품질 80), 16383px 초과 시 JPEG
 
 - 저장 위치: `~/Documents/Obsidian/개인공부/news/<연도>/` (이미지: `attachments/`)
 - 경로 변경: 환경변수 `NEWS_CLIPPER_ROOT`

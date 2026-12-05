@@ -11,7 +11,7 @@ SRC = "https://n.news.naver.com/article/009/1?date=20261201"
 def test_note_text_order_and_content():
     text = build_note_text(SRC, date(2026, 12, 5), PNG, "본문 첫 줄")
     assert text.startswith(f"출처: [{SRC}]({SRC}) · 스크랩: 2026-12-05")
-    img = f"![](data:image/png;base64,{base64.b64encode(PNG).decode()})"
+    img = f"![](data:image/webp;base64,{base64.b64encode(PNG).decode()})"
     assert text.index(img) < text.index("## 본문") < text.index("본문 첫 줄")
 
 

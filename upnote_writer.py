@@ -18,14 +18,16 @@ def notebook_path(parent: str, today: date) -> str:
     return f"{parent}/{today.year}"
 
 
-def build_note_text(source: str, today: date, png: bytes | None, body: str) -> str:
+def build_note_text(
+    source: str, today: date, image: bytes | None, body: str, mime: str = "image/webp"
+) -> str:
     """Markdown body: source line, screenshot (as data URI), then the article text.
 
     UpNote imports a data: URI image as its own attachment; file:// paths are dropped.
     """
     parts = [f"출처: [{source}]({source}) · 스크랩: {today.isoformat()}"]
-    if png:
-        parts.append(f"![](data:image/png;base64,{base64.b64encode(png).decode()})")
+    if image:
+        parts.append(f"![](data:{mime};base64,{base64.b64encode(image).decode()})")
     parts.append("## 본문")
     parts.append(body)
     return "\n\n".join(parts) + "\n"

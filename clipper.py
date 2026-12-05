@@ -84,11 +84,11 @@ async def clip_url(url: str, root: Path, capture: CaptureFn, today: date) -> Cli
     note_path = unique_path(year_dir, sanitize_filename(title), ".md")
 
     embed = ""
-    if cap.png:
+    if cap.image:
         attach_dir = year_dir / "attachments"
         attach_dir.mkdir(parents=True, exist_ok=True)
-        img_path = unique_path(attach_dir, note_path.stem, ".png")
-        img_path.write_bytes(cap.png)
+        img_path = unique_path(attach_dir, note_path.stem, cap.image_ext)
+        img_path.write_bytes(cap.image)
         embed = f"![[{img_path.name}]]\n\n"
 
     safe_title = title.replace('"', '\\"')
@@ -105,4 +105,4 @@ async def clip_url(url: str, root: Path, capture: CaptureFn, today: date) -> Cli
         f"{body}\n"
     )
     note_path.write_text(note, encoding="utf-8")
-    return ClipResult(url, True, path=str(note_path), screenshot=bool(cap.png), error=cap.error)
+    return ClipResult(url, True, path=str(note_path), screenshot=bool(cap.image), error=cap.error)

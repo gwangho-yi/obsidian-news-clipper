@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 from playwright.async_api import Browser, async_playwright
 
+from imaging import encode_screenshot
+
 TARGET_ATTR = "data-clip-target"
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -65,8 +67,10 @@ HIDE_OVERLAYS_JS = f"""
 class Capture:
     final_url: str
     html: str
-    png: bytes | None
+    image: bytes | None
     error: str | None = None
+    image_ext: str = ".webp"
+    image_mime: str = "image/webp"
 
 
 class ArticleCapturer:
@@ -110,7 +114,7 @@ class ArticleCapturer:
                 pass
             await page.evaluate(MARK_TARGET_JS)
             html = await page.content()
-            png, err = None, None
+            image, ext, mime, err = None, ".webp", "image/webp", None
             try:
                 await page.evaluate(SCROLL_JS)
                 try:
@@ -122,8 +126,9 @@ class ArticleCapturer:
                 await target.scroll_into_view_if_needed(timeout=5000)
                 await page.wait_for_timeout(300)
                 png = await target.screenshot(timeout=20000)
+                image, ext, mime = encode_screenshot(png)
             except Exception as e:
                 err = f"screenshot failed: {e}"
-            return Capture(page.url, html, png, err)
+            return Capture(page.url, html, image, err, ext, mime)
         finally:
             await ctx.close()

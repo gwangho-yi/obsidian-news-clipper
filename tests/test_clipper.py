@@ -14,9 +14,9 @@ def page(body: str, title: str = "테스트 기사") -> str:
     return f"<html><head><title>{title}</title></head><body>{body}</body></html>"
 
 
-def fake_capture(html: str, png: bytes | None = PNG, error: str | None = None):
+def fake_capture(html: str, image: bytes | None = PNG, error: str | None = None):
     async def cap(url: str) -> Capture:
-        return Capture(url, html, png, error)
+        return Capture(url, html, image, error)
     return cap
 
 
@@ -43,9 +43,9 @@ def test_note_has_screenshot_then_text(tmp_path: Path):
     assert r.ok and r.screenshot
     note = Path(r.path)
     assert note == tmp_path / "2026" / "테스트 기사.md"
-    assert (tmp_path / "2026" / "attachments" / "테스트 기사.png").read_bytes() == PNG
+    assert (tmp_path / "2026" / "attachments" / "테스트 기사.webp").read_bytes() == PNG
     text = note.read_text()
-    assert text.index("![[테스트 기사.png]]") < text.index("본문 내용")
+    assert text.index("![[테스트 기사.webp]]") < text.index("본문 내용")
     assert "메뉴" not in text and "푸터" not in text and "x.jpg" not in text
     for line in (f"source: {URL}", "clipped: 2026-12-05", "tags: [news]"):
         assert line in text
@@ -72,7 +72,7 @@ def test_falls_back_to_body():
 
 
 def test_screenshot_failure_still_saves_text(tmp_path: Path):
-    r = run(URL, tmp_path, fake_capture(page("<article><p>글</p></article>"), png=None, error="screenshot failed"))
+    r = run(URL, tmp_path, fake_capture(page("<article><p>글</p></article>"), image=None, error="screenshot failed"))
     assert r.ok and not r.screenshot and r.error == "screenshot failed"
     text = Path(r.path).read_text()
     assert "![[" not in text and "글" in text

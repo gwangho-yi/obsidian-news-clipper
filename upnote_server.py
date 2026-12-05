@@ -37,7 +37,7 @@ async def clip_to_upnote(urls: list[str]) -> str:
             try:
                 cap = await capture(url)
                 title, body = extract_text(cap.html, cap.final_url)
-                text = build_note_text(cap.final_url, today, cap.png, body)
+                text = build_note_text(cap.final_url, today, cap.image, body, cap.image_mime)
                 if i:
                     await asyncio.sleep(PAUSE_BETWEEN_NOTES)
                 await open_url(build_create_url(title, text, notebook))
@@ -45,7 +45,7 @@ async def clip_to_upnote(urls: list[str]) -> str:
                 lines.append(f"ERR {url}\n    -> {type(e).__name__}: {e}")
                 continue
             sent += 1
-            shot = "screenshot" if cap.png else f"NO screenshot ({cap.error})"
+            shot = "screenshot" if cap.image else f"NO screenshot ({cap.error})"
             lines.append(f"SENT {url}\n    -> 「{title}」 in {notebook} [{shot}]")
     return f"{sent}/{len(urls)} sent to UpNote\n\n" + "\n".join(lines)
 

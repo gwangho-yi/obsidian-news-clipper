@@ -9,6 +9,7 @@ dependencies = [
     "beautifulsoup4>=4.12",
     "markdownify>=0.13",
     "playwright>=1.65.3",
+    "pillow>=13.0.0",
 ]
 
 [dependency-groups]
