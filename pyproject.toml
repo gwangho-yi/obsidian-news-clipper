@@ -1,7 +1,7 @@
 [project]
 name = "obsidian-news-clipper"
 version = "0.1.0"
-description = "MCP server that clips <article> text and images into an Obsidian vault"
+description = "MCP servers that clip news articles (article node screenshot + text) into Obsidian or UpNote"
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=2.3",

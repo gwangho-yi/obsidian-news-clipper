@@ -19,3 +19,17 @@ claude mcp add --scope user obsidian-news-clipper -- uv run --directory ~/Projec
 ```bash
 uv run pytest
 ```
+
+## UpNote 버전 (`upnote_server.py`)
+
+같은 캡처 로직으로 기사마다 UpNote 새 노트를 만든다 (macOS, `upnote://` URL scheme).
+
+- 도구: `clip_to_upnote(urls: list[str])`
+- 노트북: `뉴스/<연도>` (상위 이름은 환경변수 `UPNOTE_NEWS_NOTEBOOK`). 이름만 주면 최상위 노트북만 찾으므로 `상위/하위` 경로를 쓴다. 연도 하위 노트북은 미리 만들어 둘 것.
+- 노트: 출처 줄 → 스크린샷(data URI, UpNote가 첨부로 가져감) → `## 본문`
+- 수 MB URL은 `open`의 인자 길이 제한을 넘어서 임시 파일 + AppleScript `open location`으로 연다.
+- 한계: 태그 지정 불가, 생성 성공 여부 회신 없음.
+
+```bash
+claude mcp add --scope user upnote-news-clipper -- uv run --directory ~/Projects/obsidian-news-clipper upnote_server.py
+```

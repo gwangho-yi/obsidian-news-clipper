@@ -8,14 +8,10 @@ from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
-from capture import ArticleCapturer
+from capture import USER_AGENT, ArticleCapturer
 from clipper import clip_url
 
 DEFAULT_ROOT = Path.home() / "Documents" / "Obsidian" / "개인공부" / "news"
-USER_AGENT = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-)
 
 mcp = MCPServer("obsidian-news-clipper")
 
